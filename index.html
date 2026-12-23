@@ -86,7 +86,7 @@
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="haptics-toggle" type="button"
           class="inline-flex items-center gap-1.5 rounded border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-zinc-600 transition"
-          title="Toggle haptic vibration & soft chime feedback">
+          title="Toggle haptic vibration feedback">
           <span id="haptics-dot" class="h-1.5 w-1.5 rounded-full bg-teal-600 dark:bg-teal-400"></span>
           <span id="haptics-label" class="font-mono">Haptics: ON</span>
         </button>
@@ -380,79 +380,69 @@
     ];
 
     /* =========================================================================
-       3. HAPTICS & SOFT AUDIO FALLBACK HELPER
+       2. DEFAULT EMBEDDED JSON DATA (All 46 Digital Logic Design MCQs)
+       Schema uses "answer" (0-based index); validator also accepts "correctIndex".
        ========================================================================= */
-    let hapticsEnabled = true;
-    let audioCtx = null;
+    const DEFAULT_QUIZ_DATA = {
+      title: "Digital Logic Design Quiz",
+      subtitle: "Shift Registers & Counters (46 MCQs • Parts A–E)",
+      questions: [
+        // Part A: Shift Registers (1–12)
+        { id: 1, section: "Part A: Shift Registers", question: "What is the relationship between the number of flip-flops in a register and the amount of data it can store?", options: ["Inversely proportional", "Directly proportional (1 bit per flip-flop)", "Always equal to 2ⁿ bits per flip-flop", "Unrelated to the number of flip-flops"], answer: 1, explanation: "Each flip-flop stores 1 bit, so storage capacity scales directly with the number of flip-flops." },
+        { id: 2, section: "Part A: Shift Registers", question: "What defines a shift register specifically among registers?", options: ["It uses only SR latches with no clock", "The output of one flip-flop becomes the input of another flip-flop", "It can only store parallel data permanently", "It requires a separate clock for every flip-flop"], answer: 1, explanation: "Chaining the output of one flip-flop into the input of the next creates shifting behavior." },
+        { id: 3, section: "Part A: Shift Registers", question: "In a shift register cascade, what happens at each clock transition?", options: ["The stored bit array is cleared to all 0s", "The bit array shifts by one position, shifting in new input data and shifting out the last bit", "All flip-flops toggle simultaneously regardless of input", "Data shifts backward toward the clock source"], answer: 1, explanation: "On each clock transition, the stored bit array shifts by one position along the chain." },
+        { id: 4, section: "Part A: Shift Registers", question: "Which shift register types are explicitly listed in the slides for producing time delay in digital circuits?", options: ["S-in P-out and P-in S-out", "S-in S-out and P-in P-out", "Only S-in S-out", "Only P-in S-out"], answer: 1, explanation: "Both S-in S-out (SISO) and P-in P-out (PIPO) are listed for producing time delay." },
+        { id: 5, section: "Part A: Shift Registers", question: "Which shift register types are used for serial communication (serial-to-parallel and parallel-to-serial conversion)?", options: ["S-in S-out and P-in P-out", "S-in P-out and P-in S-out", "P-in P-out only", "S-in S-out only"], answer: 1, explanation: "SIPO converts serial to parallel data, and PISO converts parallel to serial data." },
+        { id: 6, section: "Part A: Shift Registers", question: "Which application is specifically mentioned for P-in P-out shift registers?", options: ["Generating Johnson sequences", "Data writing and reading in memory devices", "Dividing clock frequency by 10", "Eliminating setup-and-hold violations"], answer: 1, explanation: "PIPO registers are explicitly noted for memory device data writing and reading." },
+        { id: 7, section: "Part A: Shift Registers", question: "On what basis are shift registers divided into SISO, SIPO, PISO, and PIPO?", options: ["Flip-flop manufacturer", "Active-high vs. active-low reset", "The way data is shifted in and shifted out", "Supply voltage level"], answer: 2, explanation: "Shift registers are classified based on whether data is shifted in/out serially or in parallel." },
+        { id: 8, section: "Part A: Shift Registers", question: "In the 4-bit SISO example with data 0101 (LSB = 1, MSB = 0) starting from 0000, what is the state (Q1, Q2, Q3, Q4) after Clock 1 when Sin/D1 = 1?", options: ["0000", "1000", "0100", "1101"], answer: 1, explanation: "The input bit 1 shifts into Q1 while the remaining stages stay 0, giving 1000." },
+        { id: 9, section: "Part A: Shift Registers", question: "Continuing the same 4-bit SISO example (0101), what is the state (Q1, Q2, Q3, Q4) after Clock 4 when Sin/D1 = 0?", options: ["1101", "0010", "0101", "0001"], answer: 2, explanation: "After 4 clock shifts with LSB 1 entered first, the 4-bit pattern aligns as 0101." },
+        { id: 10, section: "Part A: Shift Registers", question: "In the 4-bit SISO table with data 0101, which label is associated with the SISO shift register?", options: ["LIFO", "FIFO", "FILO", "CAM"], answer: 1, explanation: "The SISO table explicitly labels the operation as 'FIFO' (First-In, First-Out)." },
+        { id: 11, section: "Part A: Shift Registers", question: "In the 3-bit SIPO example with data 101 (LSB = 1, MSB = 1) starting from 000, what is (Q2, Q1, Q0) after Clock 3 when Sin/D2 = 1?", options: ["111", "101", "011", "001"], answer: 0, explanation: "Per the 3-bit SIPO table in the presentation (data 101), CLK 3 outputs 111 (note: slide table typo repeats 1s)." },
+        { id: 12, section: "Part A: Shift Registers", question: "In the SIPO diagrams with a Clear line, what is the role of Clear?", options: ["It selects serial vs. parallel mode", "It feeds the MSB back to the LSB", "It clears/resets the flip-flops (as shown in the 4-bit SIPO schematics)", "It divides the clock by 2"], answer: 2, explanation: "The Clear line is connected to all flip-flops to reset/clear their stored outputs." },
 
-    function getAudioCtx() {
-      if (!audioCtx && typeof window !== 'undefined') {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
-    }
+        // Part B: Synchronous & Asynchronous Counters (13–20)
+        { id: 13, section: "Part B: Sync/Async Counters", question: "Another name for an Asynchronous Counter is:", options: ["Ring Counter", "Ripple Counter", "Johnson Counter", "Decade Counter"], answer: 1, explanation: "Asynchronous counters are also known as Ripple Counters because the clock ripples through the stages." },
+        { id: 14, section: "Part B: Sync/Async Counters", question: "How are flip-flops clocked in a Synchronous Counter compared to an Asynchronous Counter?", options: ["Synchronous: different clocks; Asynchronous: same clock", "Synchronous: same clock simultaneously; Asynchronous: different/chained clocks, not simultaneously", "Both use gated clocks with no shared source", "Neither uses a clock signal"], answer: 1, explanation: "Synchronous counters trigger all flip-flops simultaneously with the same clock; asynchronous counters do not." },
+        { id: 15, section: "Part B: Sync/Async Counters", question: "Which counter is faster in operation, and why according to the slides?", options: ["Asynchronous, because it has no AND gates", "Synchronous, because all flip-flops are triggered simultaneously without ripple chain delay", "Asynchronous, because flip-flops toggle on rising edges only", "Both have identical speed"], answer: 1, explanation: "Simultaneous clocking avoids cumulative propagation delay, making synchronous counters faster." },
+        { id: 16, section: "Part B: Sync/Async Counters", question: "Why does propagation delay accumulate during counting in an Asynchronous Counter?", options: ["Because J and K are tied to logic 0", "Because the output of one flip-flop feeds the clock/input of the next in a chain", "Because it uses Master-Slave JK flip-flops with reset pins", "Because parallel outputs are buffered"], answer: 1, explanation: "The chain connection causes each flip-flop to wait for the previous flip-flop's output transition." },
+        { id: 17, section: "Part B: Sync/Async Counters", question: "In the synchronous counter circuit using JK flip-flops tied to logic 1, what are those flip-flops called?", options: ["D flip-flops", "Toggle flip-flops", "SR latches", "Transparent latches"], answer: 1, explanation: "When J and K are both tied to logic 1, a JK flip-flop operates as a Toggle (T) flip-flop." },
+        { id: 18, section: "Part B: Sync/Async Counters", question: "In the 3-bit counting table shown in the PDF (Q3 Q2 Q1), what is the binary state at CLK = 4?", options: ["011", "100", "101", "111"], answer: 1, explanation: "Decimal 4 in 3-bit binary is 100." },
+        { id: 19, section: "Part B: Sync/Async Counters", question: "In the 3-bit counting table (Q3 Q2 Q1), what is the binary state at CLK = 7?", options: ["110", "111", "011", "101"], answer: 1, explanation: "Decimal 7 in 3-bit binary is 111." },
+        { id: 20, section: "Part B: Sync/Async Counters", question: "In the 4-bit Up Counter table, what is the binary state at count 15?", options: ["1110", "0000", "1111", "1000"], answer: 2, explanation: "Decimal 15 in 4-bit binary is 1111." },
 
-    function playSoftTone(freq, startOffset, duration, volume = 0.04, type = 'sine') {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime + startOffset;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      } catch (_) {}
-    }
+        // Part C: Modulus (MOD) Counters & Frequency Division (21–30)
+        { id: 21, section: "Part C: MOD & Freq Division", question: "What does the modulus (MOD n) of a counter represent?", options: ["The number of AND gates in the counter", "The number of states/counting sequences before returning to the initial state (and the frequency division factor)", "The supply voltage in volts", "The propagation delay per stage"], answer: 1, explanation: "MOD n is the total number of distinct states in the cycle and also its frequency dividing number." },
+        { id: 22, section: "Part C: MOD & Freq Division", question: "A 2-bit binary counter counting from 00 to 11 and back to 00 is a:", options: ["Mod-2 counter", "Mod-3 counter", "Mod-4 counter", "Mod-8 counter"], answer: 2, explanation: "Counting through 4 states (00 → 01 → 10 → 11) makes it a Mod-4 counter." },
+        { id: 23, section: "Part C: MOD & Freq Division", question: "A simple 4-bit binary counter has how many states (what is its modulus)?", options: ["4 (Mod-4)", "8 (Mod-8)", "10 (Mod-10)", "16 (Mod-16)"], answer: 3, explanation: "A 4-bit binary counter has 2⁴ = 16 states, so it is a Mod-16 counter." },
+        { id: 24, section: "Part C: MOD & Freq Division", question: "To force a counter to reset at a desired count rather than its natural maximum, what is added?", options: ["Extra power rails", "Suitable reset circuitry (such as a NAND or other gate(s))", "A second VCC pin", "An inverter on GND"], answer: 1, explanation: "Combinational logic such as a NAND gate detects the target count and forces a Reset." },
+        { id: 25, section: "Part C: MOD & Freq Division", question: "A Mod-N counter acting as a divide-by-N counter produces an output frequency of:", options: ["f × N", "f / N", "f / 2ⁿ", "N / f"], answer: 1, explanation: "A Mod-N counter divides the input clock frequency f by N, yielding f/N." },
+        { id: 26, section: "Part C: MOD & Freq Division", question: "From which output is the divided frequency output of a counter obtained, according to the MOD counter slide?", options: ["LSB", "MSB", "Reset pin", "Clock input"], answer: 1, explanation: "The divided frequency f/N is taken from the MSB (Most Significant Bit) output." },
+        { id: 27, section: "Part C: MOD & Freq Division", question: "In frequency division across cascaded flip-flops, what do the 1st, 2nd, and 3rd flip-flops divide the clock frequency by?", options: ["1, 2, 3", "2, 4, 8", "2, 3, 4", "4, 8, 16"], answer: 1, explanation: "Each flip-flop halves the frequency of the previous stage: ÷2, ÷4, ÷8." },
+        { id: 28, section: "Part C: MOD & Freq Division", question: "In the 4-stage frequency division diagram with input frequency f, what are the output frequencies from top to bottom?", options: ["f, f/2, f/4, f/8", "f/2, f/4, f/8, f/16", "f/4, f/8, f/16, f/32", "f/2, f/3, f/5, f/7"], answer: 1, explanation: "Four cascaded toggle flip-flops successively divide frequency to f/2, f/4, f/8, and f/16." },
+        { id: 29, section: "Part C: MOD & Freq Division", question: "In the 2-bit asynchronous counter waveform (Q0, Q1), how many clock pulses are shown before returning to the start of the next cycle?", options: ["2", "3", "4 (cycle 0–3, with pulse 5 starting the next)", "8"], answer: 2, explanation: "A 2-bit counter cycles through 4 states (00, 01, 10, 11) before repeating on the 5th pulse." },
+        { id: 30, section: "Part C: MOD & Freq Division", question: "In the Mod-10 / Decade counter slide, when does it reset?", options: ["On the 8th pulse", "On the 9th pulse", "On the 10th pulse", "On the 16th pulse"], answer: 2, explanation: "A Mod-10 (Decade) counter counts 0–9 and resets on the 10th pulse." },
 
-    function hasVibrateSupport() {
-      return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-    }
+        // Part D: Ring & Johnson Counters (31–37)
+        { id: 31, section: "Part D: Ring & Johnson", question: "How are flip-flops connected in a Ring Counter?", options: ["Complemented output (Q̄) of the last FF feeds the first FF", "Output (Q) of the last FF feeds the input of the first FF in a circular structure", "All outputs are ORed into the clock", "Each FF is clocked by the previous FF's Q̄"], answer: 1, explanation: "In a Ring counter, the direct output Q of the last flip-flop feeds back to the first flip-flop." },
+        { id: 32, section: "Part D: Ring & Johnson", question: "In a standard Ring Counter, how do the bits behave on each clock pulse?", options: ["All bits toggle simultaneously", "A unique high bit (normally 1) shifts to the next FF while others remain low, then wraps around", "A binary up-count occurs from 0 to 2ⁿ − 1", "Only even flip-flops store 1s"], answer: 1, explanation: "A single unique high bit circulates around the ring one position per clock pulse." },
+        { id: 33, section: "Part D: Ring & Johnson", question: "What is the open question posed in the Ring Counters slide?", options: ["How to convert a Ring Counter into an asynchronous ripple counter", "What change can be made in the Ring Counter circuit to circulate two High bits instead of a single High bit", "How to remove the Reset line from a D flip-flop", "How to make a 3-bit Ring Counter divide by 10"], answer: 1, explanation: "The slide specifically asks what change allows circulating two High bits instead of one." },
+        { id: 34, section: "Part D: Ring & Johnson", question: "In the 3-bit Ring Counter counting table (Q3 Q2 Q1), what is the sequence for CLK 0, 1, 2?", options: ["001, 010, 100", "100, 010, 001", "000, 001, 010", "111, 110, 101"], answer: 0, explanation: "The table progresses 001 (CLK 0) → 010 (CLK 1) → 100 (CLK 2) before repeating." },
+        { id: 35, section: "Part D: Ring & Johnson", question: "In the 6-bit Ring Counter state diagram, how many states are in the ring?", options: ["3", "4", "6", "12"], answer: 2, explanation: "An n-bit standard Ring Counter has n unique states, so 6 bits = 6 states." },
+        { id: 36, section: "Part D: Ring & Johnson", question: "Another name for a Johnson Counter is:", options: ["Ripple counter", "Twisted ring counter", "Up/down counter", "Gray-code counter"], answer: 1, explanation: "A Johnson counter is also called a twisted ring counter." },
+        { id: 37, section: "Part D: Ring & Johnson", question: "How does a Johnson counter differ structurally from a basic Ring counter?", options: ["It uses no clock", "The complemented output (Q̄) of the flip-flop is connected to the input of the first flip-flop", "It uses asynchronous reset on every state", "It requires 2ⁿ flip-flops for n states"], answer: 1, explanation: "Connecting Q̄ instead of Q back to the first flip-flop creates the twisted ring feedback." },
 
-    function triggerHaptic(pattern, fallbackSound = null) {
-      if (!hapticsEnabled) return;
-      let vibrated = false;
-      try {
-        if (hasVibrateSupport()) {
-          vibrated = navigator.vibrate(pattern) === true;
-        }
-      } catch (_) {}
-      // Graceful soft Web Audio fallback when Vibration API is unavailable (e.g., iOS Safari / desktop)
-      if (!vibrated && fallbackSound) {
-        fallbackSound();
-      }
-    }
-
-    const HAPTIC = {
-      tap: () => triggerHaptic([8], () => {
-        playSoftTone(520, 0, 0.04, 0.02);
-      }),
-      correct: () => triggerHaptic([12, 35, 18], () => {
-        playSoftTone(587.33, 0, 0.11, 0.035);     // D5
-        playSoftTone(880.00, 0.08, 0.18, 0.035);  // A5
-      }),
-      wrong: () => triggerHaptic([28, 40, 28], () => {
-        playSoftTone(260, 0, 0.12, 0.03, 'triangle');
-        playSoftTone(220, 0.09, 0.16, 0.03, 'triangle');
-      }),
-      win: () => triggerHaptic([15, 50, 15, 50, 25, 45, 50], () => {
-        // Gentle rising arpeggio chime (C5 -> E5 -> G5 -> C6)
-        playSoftTone(523.25, 0, 0.16, 0.04);
-        playSoftTone(659.25, 0.09, 0.16, 0.04);
-        playSoftTone(783.99, 0.18, 0.18, 0.04);
-        playSoftTone(1046.50, 0.28, 0.32, 0.045);
-      }),
-      complete: () => HAPTIC.win(),
+        // Part E: IC 7490 / 74LS90 Decade Counter (38–46)
+        { id: 38, section: "Part E: IC 7490", question: "What package type and pin count does IC 7490 have?", options: ["8-pin SOIC", "14-pin DIP (Dual Inline Package)", "16-pin DIP", "20-pin PLCC"], answer: 1, explanation: "IC 7490 is a standard 14-pin DIP integrated circuit." },
+        { id: 39, section: "Part E: IC 7490", question: "What internal flip-flop configuration does IC 7490 use?", options: ["Four D flip-flops", "Four SR latches", "Four Master-Slave JK flip-flops internally connected", "Two T flip-flops and two D flip-flops"], answer: 2, explanation: "The internal schematic consists of four Master-Slave JK flip-flops." },
+        { id: 40, section: "Part E: IC 7490", question: "In the IC 7490 pin configuration table, which pins are CLKA and CLKB?", options: ["Pin 1 (CLKB) and Pin 14 (CLKA)", "Pin 5 (CLKB) and Pin 10 (CLKA)", "Pin 2 (CLKB) and Pin 3 (CLKA)", "Pin 8 (CLKB) and Pin 12 (CLKA)"], answer: 0, explanation: "Pin 1 is CLKB (Clock Input 2) and Pin 14 is CLKA (Clock Input 1)." },
+        { id: 41, section: "Part E: IC 7490", question: "In the IC 7490 pin configuration table, which pins are Vcc and Gnd?", options: ["Pin 14 (Vcc) and Pin 7 (Gnd)", "Pin 5 (Vcc) and Pin 10 (Gnd)", "Pin 4 (Vcc) and Pin 13 (Gnd)", "Pin 1 (Vcc) and Pin 12 (Gnd)"], answer: 1, explanation: "Unlike many 74xx ICs, the 7490 uses Pin 5 for Vcc and Pin 10 for Gnd." },
+        { id: 42, section: "Part E: IC 7490", question: "Which pins are NC (Not Connected) in the IC 7490 pin table?", options: ["Pins 2 and 3", "Pins 4 and 13", "Pins 6 and 7", "Pins 8 and 11"], answer: 1, explanation: "Pins 4 and 13 are labeled NC (Not Connected)." },
+        { id: 43, section: "Part E: IC 7490", question: "Which pins correspond to Reset pins (R1, R2, R3, R4) in the IC 7490 pin table?", options: ["Pins 1, 2, 3, 4", "Pins 2, 3, 6, 7", "Pins 8, 9, 11, 12", "Pins 4, 5, 10, 13"], answer: 1, explanation: "Pins 2, 3, 6, and 7 are Reset inputs R1, R2, R3, and R4." },
+        { id: 44, section: "Part E: IC 7490", question: "Which pins correspond to outputs Qa, Qb, Qc, Qd in the IC 7490 pin table?", options: ["Qa=12, Qb=9, Qc=8, Qd=11", "Qa=8, Qb=9, Qc=11, Qd=12", "Qa=1, Qb=2, Qc=3, Qd=4", "Qa=14, Qb=13, Qc=12, Qd=11"], answer: 0, explanation: "Output mapping is Qa = Pin 12, Qb = Pin 9, Qc = Pin 8, and Qd = Pin 11." },
+        { id: 45, section: "Part E: IC 7490", question: "In the IC 7490 truth table (Qd Qc Qb Qa), what is the output at count 9?", options: ["0111", "1000", "1001", "0000"], answer: 2, explanation: "Decimal 9 in 4-bit BCD/binary is 1001." },
+        { id: 46, section: "Part E: IC 7490", question: "After count 9, what happens in the IC 7490 truth table on the next cycle/count?", options: ["It counts to 1010 (10)", "It resets to 0000 and recommences the counting cycle", "It halts until power-cycled", "It counts backward to 0000"], answer: 1, explanation: "As a decade (BCD) counter, it resets to 0000 on count 10 and restarts." }
+      ]
     };
 
     const STORAGE_KEY = 'dld_quiz_saved_sources_v1';
@@ -473,7 +463,8 @@
       tap: () => triggerHaptic(12),
       correct: () => triggerHaptic([18, 35, 18]),
       wrong: () => triggerHaptic([55, 30, 55]),
-      complete: () => triggerHaptic([25, 25, 25, 25, 70]),
+      // Gentle celebratory finish: three light, progressively spaced pulses.
+      complete: () => triggerHaptic([12, 45, 18, 55, 24]),
     };
 
     /* =========================================================================
@@ -529,7 +520,6 @@
     const elHapticsToggle = document.getElementById('haptics-toggle');
     const elHapticsDot = document.getElementById('haptics-dot');
     const elHapticsLabel = document.getElementById('haptics-label');
-    const elTestWinHapticBtn = document.getElementById('test-win-haptic-btn');
     const elShuffleToggle = document.getElementById('shuffle-toggle');
     const elShuffleLabel = document.getElementById('shuffle-label');
     const elThemeToggle = document.getElementById('theme-toggle');
@@ -986,18 +976,14 @@
     }
 
     function showResults() {
+      HAPTIC.complete();
+      elQuizCard.classList.add('hidden');
+      elResultsCard.classList.remove('hidden');
+
       const total = sessionQuestions.length;
       const missed = sessionQuestions.filter((q, idx) => answers[idx] !== q.answer);
       const correctCount = total - missed.length;
       const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-
-      if (accuracy >= 70) {
-        HAPTIC.win();
-      } else {
-        HAPTIC.tap();
-      }
-      elQuizCard.classList.add('hidden');
-      elResultsCard.classList.remove('hidden');
 
       elResAccuracy.textContent = `${accuracy}%`;
       elResCorrect.textContent = String(correctCount);
@@ -1243,19 +1229,6 @@
         : 'h-1.5 w-1.5 rounded-full bg-zinc-400';
       if (hapticsEnabled) HAPTIC.tap();
       showToast(hapticsEnabled ? 'Haptics enabled' : 'Haptics disabled', 'info');
-    });
-
-    elTestWinHapticBtn.addEventListener('click', () => {
-      if (!hapticsEnabled) {
-        hapticsEnabled = true;
-        elHapticsLabel.textContent = 'Haptics: ON';
-        elHapticsDot.className = 'h-1.5 w-1.5 rounded-full bg-teal-600 dark:bg-teal-400';
-      }
-      HAPTIC.win();
-      showToast(
-        hasVibrateSupport() ? 'Triggered winning haptic!' : 'Played winning chime (no vibrate API).',
-        'success'
-      );
     });
 
     elShuffleToggle.addEventListener('click', () => {
