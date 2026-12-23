@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Logic Design — Interactive MCQ Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth theme & card transitions */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Subtle glassmorphism card */
+    .glass-card {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Option button micro-interaction */
+    .option-btn {
+      transition: transform 0.12s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    /* Fade-in animation for questions & modals */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-slide {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Hide scrollbar on filter pills while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/30">
+
+  <!-- Decorative background gradient orbs -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl dark:bg-indigo-600/20"></div>
+    <div class="absolute top-1/3 -right-24 h-96 w-96 rounded-full bg-violet-500/15 blur-3xl dark:bg-violet-600/15"></div>
+    <div class="absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-500/10"></div>
+  </div>
+
+  <!-- Toast notification container (no alert/confirm used) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <div class="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
+
+    <!-- Top Header -->
+    <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="min-w-0">
+        <div class="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-2">
+          <span class="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+          Reusable JSON Quiz Engine
+        </div>
+        <h1 id="quiz-title" class="text-xl font-extrabold tracking-tight sm:text-2xl truncate">
+          Digital Logic Design Quiz
+        </h1>
+        <p id="quiz-subtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+          Shift Registers &amp; Counters (46 MCQs)
+        </p>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Haptics Toggle -->
+        <button id="haptics-toggle" type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 transition"
+          title="Toggle haptic vibration feedback">
+          <svg class="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2zM3 9v6m18-6v6" />
+          </svg>
+          <span id="haptics-label">Haptics: On</span>
+        </button>
+
+        <!-- Shuffle Toggle -->
+        <button id="shuffle-toggle" type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 transition"
+          title="Shuffle questions and restart current filter">
+          <svg class="h-4 w-4 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
+          <span id="shuffle-label">Shuffle</span>
+        </button>
+
+        <!-- JSON Import/Export Button -->
+        <button id="open-json-btn" type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 transition">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          <span>JSON</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" type="button" aria-label="Toggle dark/light theme"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/80 bg-white/80 text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 transition">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg class="hidden h-4 w-4 dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg class="block h-4 w-4 dark:hidden text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Section Filter Pills -->
+    <nav id="section-filters" class="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1" aria-label="Quiz sections"></nav>
+
+    <!-- Live Stats Bar -->
+    <div class="mb-5 grid grid-cols-3 gap-3 sm:gap-4">
+      <div class="glass-card rounded-2xl border border-slate-200/80 bg-white/75 p-3 sm:p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/70">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Progress</div>
+        <div id="stat-counter" class="mt-0.5 text-lg font-bold sm:text-xl">1 / 46</div>
+      </div>
+      <div class="glass-card rounded-2xl border border-slate-200/80 bg-white/75 p-3 sm:p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/70">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Score</div>
+        <div id="stat-score" class="mt-0.5 text-lg font-bold text-emerald-600 dark:text-emerald-400 sm:text-xl">0</div>
+      </div>
+      <div class="glass-card rounded-2xl border border-slate-200/80 bg-white/75 p-3 sm:p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/70">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Streak</div>
+        <div class="mt-0.5 flex items-center gap-1.5 text-lg font-bold text-amber-500 sm:text-xl">
+          <span id="stat-streak">0</span>
+          <span class="text-sm" aria-hidden="true">🔥</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="mb-6 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500 transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <!-- Quiz View Card -->
+    <main id="quiz-card" class="glass-card animate-fade-slide rounded-3xl border border-slate-200/80 bg-white/85 p-5 shadow-xl shadow-slate-900/5 dark:border-slate-800/80 dark:bg-slate-900/75 dark:shadow-black/30 sm:p-8">
+      <!-- Section Badge & Shortcut Hint -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span id="question-section" class="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          Part A: Shift Registers
+        </span>
+        <span class="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+          Keys: <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">1–4</kbd> or
+          <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">A–D</kbd> •
+          <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">Enter</kbd> Next
+        </span>
+      </div>
+
+      <!-- Question Text -->
+      <h2 id="question-text" class="mb-6 text-lg font-bold leading-snug text-slate-900 dark:text-slate-100 sm:text-xl">
+        Loading question...
+      </h2>
+
+      <!-- Options List -->
+      <div id="options-container" class="flex flex-col gap-3"></div>
+
+      <!-- Instant Explanation Box -->
+      <div id="explanation-box" class="mt-6 hidden rounded-2xl border p-4 text-sm leading-relaxed">
+        <div class="mb-1 flex items-center gap-2 font-bold">
+          <span id="explanation-icon"></span>
+          <span id="explanation-title"></span>
+        </div>
+        <p id="explanation-text" class="text-slate-700 dark:text-slate-300"></p>
+      </div>
+
+      <!-- Footer Navigation -->
+      <div class="mt-7 flex items-center justify-between gap-3 border-t border-slate-200/80 pt-5 dark:border-slate-800">
+        <button id="prev-btn" type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Prev
+        </button>
+
+        <button id="next-btn" type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 transition">
+          <span id="next-btn-label">Next</span>
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- Results Summary Screen -->
+    <section id="results-card" class="glass-card hidden animate-fade-slide rounded-3xl border border-slate-200/80 bg-white/85 p-6 shadow-xl dark:border-slate-800/80 dark:bg-slate-900/75 sm:p-10">
+      <div class="text-center">
+        <div id="results-badge" class="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/15 text-3xl">
+          🎉
+        </div>
+        <h2 class="text-2xl font-extrabold sm:text-3xl">Quiz Complete!</h2>
+        <p id="results-subtitle" class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          Here is how you performed on this set.
+        </p>
+
+        <!-- Accuracy & Stats Grid -->
+        <div class="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-3 sm:gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Accuracy</div>
+            <div id="res-accuracy" class="mt-1 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0%</div>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Correct</div>
+            <div id="res-correct" class="mt-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Missed</div>
+            <div id="res-missed" class="mt-1 text-2xl font-extrabold text-rose-600 dark:text-rose-400">0</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <button id="retake-btn" type="button"
+            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-indigo-500 transition">
+            Retake Quiz
+          </button>
+          <button id="review-missed-btn" type="button"
+            class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-5 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300 transition">
+            Review Missed Only
+          </button>
+        </div>
+      </div>
+
+      <!-- Missed Questions Breakdown -->
+      <div id="missed-list-wrapper" class="mt-8 hidden border-t border-slate-200 pt-6 dark:border-slate-800">
+        <h3 class="mb-4 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Missed Questions Breakdown
+        </h3>
+        <div id="missed-list" class="flex flex-col gap-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reusable JSON Import / Export Modal -->
+  <div id="json-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="animate-fade-slide flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+        <div>
+          <h3 class="text-lg font-bold">JSON Quiz Manager</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Paste custom MCQs, upload a .json file, or export the current quiz.
+          </p>
+        </div>
+        <button id="close-json-btn" type="button" aria-label="Close modal"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-6">
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+            <svg class="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Upload .json
+            <input id="json-file-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <button id="download-json-btn" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+            <svg class="h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download JSON
+          </button>
+
+          <button id="copy-json-btn" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+            <svg class="h-4 w-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copy Current
+          </button>
+
+          <button id="reset-default-btn" type="button"
+            class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 transition">
+            Reset Default (46)
+          </button>
+        </div>
+
+        <label for="json-textarea" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+          JSON Payload (schema: title, subtitle, questions[ { id, section, question, options[4], correctIndex, explanation } ])
+        </label>
+        <textarea id="json-textarea" spellcheck="false"
+          class="h-72 w-full rounded-2xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"></textarea>
+
+        <div id="json-error" class="mt-2 hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400"></div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+        <button id="cancel-json-btn" type="button"
+          class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition">
+          Cancel
+        </button>
+        <button id="load-json-btn" type="button"
+          class="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-md hover:bg-indigo-500 transition">
+          Load Quiz
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DEFAULT REUSABLE JSON QUIZ DATA (All 46 MCQs: Parts A–E)
+       ========================================================================= */
+    const DEFAULT_QUIZ_DATA = {
+      title: "Digital Logic Design Quiz",
+      subtitle: "Shift Registers & Counters (46 MCQs • Parts A–E)",
+      questions: [
+        // --- Part A: Shift Registers (1–12) ---
+        {
+          id: 1,
+          section: "Part A: Shift Registers",
+          question: "What is the relationship between the number of flip-flops in a register and the amount of data it can store?",
+          options: [
+            "Inversely proportional",
+            "Directly proportional (1 bit per flip-flop)",
+            "Always equal to 2ⁿ bits per flip-flop",
+            "Unrelated to the number of flip-flops"
+          ],
+          correctIndex: 1,
+          explanation: "Each flip-flop stores 1 bit, so storage capacity scales directly with the number of flip-flops."
+        },
+        {
+          id: 2,
+          section: "Part A: Shift Registers",
+          question: "What defines a shift register specifically among registers?",
+          options: [
+            "It uses only SR latches with no clock",
+            "The output of one flip-flop becomes the input of another flip-flop",
+            "It can only store parallel data permanently",
+            "It requires a separate clock for every flip-flop"
+          ],
+          correctIndex: 1,
+          explanation: "Chaining the output of one flip-flop into the input of the next creates shifting behavior."
+        },
+        {
+          id: 3,
+          section: "Part A: Shift Registers",
+          question: "In a shift register cascade, what happens at each clock transition?",
+          options: [
+            "The stored bit array is cleared to all 0s",
+            "The bit array shifts by one position, shifting in new input data and shifting out the last bit",
+            "All flip-flops toggle simultaneously regardless of input",
+            "Data shifts backward toward the clock source"
+          ],
+          correctIndex: 1,
+          explanation: "On each clock transition, the stored bit array shifts by one position along the chain."
+        },
+        {
+          id: 4,
+          section: "Part A: Shift Registers",
+          question: "Which shift register types are explicitly listed in the slides for producing time delay in digital circuits?",
+          options: [
+            "S-in P-out and P-in S-out",
+            "S-in S-out and P-in P-out",
+            "Only S-in S-out",
+            "Only P-in S-out"
+          ],
+          correctIndex: 1,
+          explanation: "Both S-in S-out (SISO) and P-in P-out (PIPO) are listed for producing time delay."
+        },
+        {
+          id: 5,
+          section: "Part A: Shift Registers",
+          question: "Which shift register types are used for serial communication (serial-to-parallel and parallel-to-serial conversion)?",
+          options: [
+            "S-in S-out and P-in P-out",
+            "S-in P-out and P-in S-out",
+            "P-in P-out only",
+            "S-in S-out only"
+          ],
+          correctIndex: 1,
+          explanation: "SIPO converts serial to parallel data, and PISO converts parallel to serial data."
+        },
+        {
+          id: 6,
+          section: "Part A: Shift Registers",
+          question: "Which application is specifically mentioned for P-in P-out shift registers?",
+          options: [
+            "Generating Johnson sequences",
+            "Data writing and reading in memory devices",
+            "Dividing clock frequency by 10",
+            "Eliminating setup-and-hold violations"
+          ],
+          correctIndex: 1,
+          explanation: "PIPO registers are explicitly noted for memory device data writing and reading."
+        },
+        {
+          id: 7,
+          section: "Part A: Shift Registers",
+          question: "On what basis are shift registers divided into SISO, SIPO, PISO, and PIPO?",
+          options: [
+            "Flip-flop manufacturer",
+            "Active-high vs. active-low reset",
+            "The way data is shifted in and shifted out",
+            "Supply voltage level"
+          ],
+          correctIndex: 2,
+          explanation: "Shift registers are classified based on whether data is shifted in/out serially or in parallel."
+        },
+        {
+          id: 8,
+          section: "Part A: Shift Registers",
+          question: "In the 4-bit SISO example with data 0101 (LSB = 1, MSB = 0) starting from 0000, what is the state (Q1, Q2, Q3, Q4) after Clock 1 when Sin/D1 = 1?",
+          options: ["0000", "1000", "0100", "1101"],
+          correctIndex: 1,
+          explanation: "The input bit 1 shifts into Q1 while the remaining stages stay 0, giving 1000."
+        },
+        {
+          id: 9,
+          section: "Part A: Shift Registers",
+          question: "Continuing the same 4-bit SISO example (0101), what is the state (Q1, Q2, Q3, Q4) after Clock 4 when Sin/D1 = 0?",
+          options: ["1101", "0010", "0101", "0001"],
+          correctIndex: 2,
+          explanation: "After 4 clock shifts with LSB 1 entered first, the 4-bit pattern aligns as 0101."
+        },
+        {
+          id: 10,
+          section: "Part A: Shift Registers",
+          question: "In the 4-bit SISO table with data 0101, which label is associated with the SISO shift register?",
+          options: ["LIFO", "FIFO", "FILO", "CAM"],
+          correctIndex: 1,
+          explanation: "The SISO table explicitly labels the operation as 'FIFO' (First-In, First-Out)."
+        },
+        {
+          id: 11,
+          section: "Part A: Shift Registers",
+          question: "In the 3-bit SIPO example with data 101 (LSB = 1, MSB = 1) starting from 000, what is (Q2, Q1, Q0) after Clock 3 when Sin/D2 = 1?",
+          options: ["111", "101", "011", "001"],
+          correctIndex: 0,
+          explanation: "Per the 3-bit SIPO table in the presentation (data 101), CLK 3 outputs 111 (note: slide table typo repeats 1s)."
+        },
+        {
+          id: 12,
+          section: "Part A: Shift Registers",
+          question: "In the SIPO diagrams with a Clear line, what is the role of Clear?",
+          options: [
+            "It selects serial vs. parallel mode",
+            "It feeds the MSB back to the LSB",
+            "It clears/resets the flip-flops (as shown in the 4-bit SIPO schematics)",
+            "It divides the clock by 2"
+          ],
+          correctIndex: 2,
+          explanation: "The Clear line is connected to all flip-flops to reset/clear their stored outputs."
+        },
+
+        // --- Part B: Synchronous & Asynchronous Counters (13–20) ---
+        {
+          id: 13,
+          section: "Part B: Sync/Async Counters",
+          question: "Another name for an Asynchronous Counter is:",
+          options: ["Ring Counter", "Ripple Counter", "Johnson Counter", "Decade Counter"],
+          correctIndex: 1,
+          explanation: "Asynchronous counters are also known as Ripple Counters because the clock ripples through the stages."
+        },
+        {
+          id: 14,
+          section: "Part B: Sync/Async Counters",
+          question: "How are flip-flops clocked in a Synchronous Counter compared to an Asynchronous Counter?",
+          options: [
+            "Synchronous: different clocks; Asynchronous: same clock",
+            "Synchronous: same clock simultaneously; Asynchronous: different/chained clocks, not simultaneously",
+            "Both use gated clocks with no shared source",
+            "Neither uses a clock signal"
+          ],
+          correctIndex: 1,
+          explanation: "Synchronous counters trigger all flip-flops simultaneously with the same clock; asynchronous counters do not."
+        },
+        {
+          id: 15,
+          section: "Part B: Sync/Async Counters",
+          question: "Which counter is faster in operation, and why according to the slides?",
+          options: [
+            "Asynchronous, because it has no AND gates",
+            "Synchronous, because all flip-flops are triggered simultaneously without ripple chain delay",
+            "Asynchronous, because flip-flops toggle on rising edges only",
+            "Both have identical speed"
+          ],
+          correctIndex: 1,
+          explanation: "Simultaneous clocking avoids cumulative propagation delay, making synchronous counters faster."
+        },
+        {
+          id: 16,
+          section: "Part B: Sync/Async Counters",
+          question: "Why does propagation delay accumulate during counting in an Asynchronous Counter?",
+          options: [
+            "Because J and K are tied to logic 0",
+            "Because the output of one flip-flop feeds the clock/input of the next in a chain",
+            "Because it uses Master-Slave JK flip-flops with reset pins",
+            "Because parallel outputs are buffered"
+          ],
+          correctIndex: 1,
+          explanation: "The chain connection causes each flip-flop to wait for the previous flip-flop's output transition."
+        },
+        {
+          id: 17,
+          section: "Part B: Sync/Async Counters",
+          question: "In the synchronous counter circuit using JK flip-flops tied to logic 1, what are those flip-flops called?",
+          options: ["D flip-flops", "Toggle flip-flops", "SR latches", "Transparent latches"],
+          correctIndex: 1,
+          explanation: "When J and K are both tied to logic 1, a JK flip-flop operates as a Toggle (T) flip-flop."
+        },
+        {
+          id: 18,
+          section: "Part B: Sync/Async Counters",
+          question: "In the 3-bit counting table shown in the PDF (Q3 Q2 Q1), what is the binary state at CLK = 4?",
+          options: ["011", "100", "101", "111"],
+          correctIndex: 1,
+          explanation: "Decimal 4 in 3-bit binary is 100."
+        },
+        {
+          id: 19,
+          section: "Part B: Sync/Async Counters",
+          question: "In the 3-bit counting table (Q3 Q2 Q1), what is the binary state at CLK = 7?",
+          options: ["110", "111", "011", "101"],
+          correctIndex: 1,
+          explanation: "Decimal 7 in 3-bit binary is 111."
+        },
+        {
+          id: 20,
+          section: "Part B: Sync/Async Counters",
+          question: "In the 4-bit Up Counter table, what is the binary state at count 15?",
+          options: ["1110", "0000", "1111", "1000"],
+          correctIndex: 2,
+          explanation: "Decimal 15 in 4-bit binary is 1111."
+        },
+
+        // --- Part C: Modulus (MOD) Counters & Frequency Division (21–30) ---
+        {
+          id: 21,
+          section: "Part C: MOD & Freq Division",
+          question: "What does the modulus (MOD n) of a counter represent?",
+          options: [
+            "The number of AND gates in the counter",
+            "The number of states/counting sequences before returning to the initial state (and the frequency division factor)",
+            "The supply voltage in volts",
+            "The propagation delay per stage"
+          ],
+          correctIndex: 1,
+          explanation: "MOD n is the total number of distinct states in the cycle and also its frequency dividing number."
+        },
+        {
+          id: 22,
+          section: "Part C: MOD & Freq Division",
+          question: "A 2-bit binary counter counting from 00 to 11 and back to 00 is a:",
+          options: ["Mod-2 counter", "Mod-3 counter", "Mod-4 counter", "Mod-8 counter"],
+          correctIndex: 2,
+          explanation: "Counting through 4 states (00 → 01 → 10 → 11) makes it a Mod-4 counter."
+        },
+        {
+          id: 23,
+          section: "Part C: MOD & Freq Division",
+          question: "A simple 4-bit binary counter has how many states (what is its modulus)?",
+          options: ["4 (Mod-4)", "8 (Mod-8)", "10 (Mod-10)", "16 (Mod-16)"],
+          correctIndex: 3,
+          explanation: "A 4-bit binary counter has 2⁴ = 16 states, so it is a Mod-16 counter."
+        },
+        {
+          id: 24,
+          section: "Part C: MOD & Freq Division",
+          question: "To force a counter to reset at a desired count rather than its natural maximum, what is added?",
+          options: [
+            "Extra power rails",
+            "Suitable reset circuitry (such as a NAND or other gate(s))",
+            "A second VCC pin",
+            "An inverter on GND"
+          ],
+          correctIndex: 1,
+          explanation: "Combinational logic such as a NAND gate detects the target count and forces a Reset."
+        },
+        {
+          id: 25,
+          section: "Part C: MOD & Freq Division",
+          question: "A Mod-N counter acting as a divide-by-N counter produces an output frequency of:",
+          options: ["f × N", "f / N", "f / 2ⁿ", "N / f"],
+          correctIndex: 1,
+          explanation: "A Mod-N counter divides the input clock frequency f by N, yielding f/N."
+        },
+        {
+          id: 26,
+          section: "Part C: MOD & Freq Division",
+          question: "From which output is the divided frequency output of a counter obtained, according to the MOD counter slide?",
+          options: ["LSB", "MSB", "Reset pin", "Clock input"],
+          correctIndex: 1,
+          explanation: "The divided frequency f/N is taken from the MSB (Most Significant Bit) output."
+        },
+        {
+          id: 27,
+          section: "Part C: MOD & Freq Division",
+          question: "In frequency division across cascaded flip-flops, what do the 1st, 2nd, and 3rd flip-flops divide the clock frequency by?",
+          options: ["1, 2, 3", "2, 4, 8", "2, 3, 4", "4, 8, 16"],
+          correctIndex: 1,
+          explanation: "Each flip-flop halves the frequency of the previous stage: ÷2, ÷4, ÷8."
+        },
+        {
+          id: 28,
+          section: "Part C: MOD & Freq Division",
+          question: "In the 4-stage frequency division diagram with input frequency f, what are the output frequencies from top to bottom?",
+          options: ["f, f/2, f/4, f/8", "f/2, f/4, f/8, f/16", "f/4, f/8, f/16, f/32", "f/2, f/3, f/5, f/7"],
+          correctIndex: 1,
+          explanation: "Four cascaded toggle flip-flops successively divide frequency to f/2, f/4, f/8, and f/16."
+        },
+        {
+          id: 29,
+          section: "Part C: MOD & Freq Division",
+          question: "In the 2-bit asynchronous counter waveform (Q0, Q1), how many clock pulses are shown before returning to the start of the next cycle?",
+          options: ["2", "3", "4 (cycle 0–3, with pulse 5 starting the next)", "8"],
+          correctIndex: 2,
+          explanation: "A 2-bit counter cycles through 4 states (00, 01, 10, 11) before repeating on the 5th pulse."
+        },
+        {
+          id: 30,
+          section: "Part C: MOD & Freq Division",
+          question: "In the Mod-10 / Decade counter slide, when does it reset?",
+          options: ["On the 8th pulse", "On the 9th pulse", "On the 10th pulse", "On the 16th pulse"],
+          correctIndex: 2,
+          explanation: "A Mod-10 (Decade) counter counts 0–9 and resets on the 10th pulse."
+        },
+
+        // --- Part D: Ring & Johnson Counters (31–37) ---
+        {
+          id: 31,
+          section: "Part D: Ring & Johnson",
+          question: "How are flip-flops connected in a Ring Counter?",
+          options: [
+            "Complemented output (Q̄) of the last FF feeds the first FF",
+            "Output (Q) of the last FF feeds the input of the first FF in a circular structure",
+            "All outputs are ORed into the clock",
+            "Each FF is clocked by the previous FF's Q̄"
+          ],
+          correctIndex: 1,
+          explanation: "In a Ring counter, the direct output Q of the last flip-flop feeds back to the first flip-flop."
+        },
+        {
+          id: 32,
+          section: "Part D: Ring & Johnson",
+          question: "In a standard Ring Counter, how do the bits behave on each clock pulse?",
+          options: [
+            "All bits toggle simultaneously",
+            "A unique high bit (normally 1) shifts to the next FF while others remain low, then wraps around",
+            "A binary up-count occurs from 0 to 2ⁿ − 1",
+            "Only even flip-flops store 1s"
+          ],
+          correctIndex: 1,
+          explanation: "A single unique high bit circulates around the ring one position per clock pulse."
+        },
+        {
+          id: 33,
+          section: "Part D: Ring & Johnson",
+          question: "What is the open question posed in the Ring Counters slide?",
+          options: [
+            "How to convert a Ring Counter into an asynchronous ripple counter",
+            "What change can be made in the Ring Counter circuit to circulate two High bits instead of a single High bit",
+            "How to remove the Reset line from a D flip-flop",
+            "How to make a 3-bit Ring Counter divide by 10"
+          ],
+          correctIndex: 1,
+          explanation: "The slide specifically asks what change allows circulating two High bits instead of one."
+        },
+        {
+          id: 34,
+          section: "Part D: Ring & Johnson",
+          question: "In the 3-bit Ring Counter counting table (Q3 Q2 Q1), what is the sequence for CLK 0, 1, 2?",
+          options: ["001, 010, 100", "100, 010, 001", "000, 001, 010", "111, 110, 101"],
+          correctIndex: 0,
+          explanation: "The table progresses 001 (CLK 0) → 010 (CLK 1) → 100 (CLK 2) before repeating."
+        },
+        {
+          id: 35,
+          section: "Part D: Ring & Johnson",
+          question: "In the 6-bit Ring Counter state diagram, how many states are in the ring?",
+          options: ["3", "4", "6", "12"],
+          correctIndex: 2,
+          explanation: "An n-bit standard Ring Counter has n unique states, so 6 bits = 6 states."
+        },
+        {
+          id: 36,
+          section: "Part D: Ring & Johnson",
+          question: "Another name for a Johnson Counter is:",
+          options: ["Ripple counter", "Twisted ring counter", "Up/down counter", "Gray-code counter"],
+          correctIndex: 1,
+          explanation: "A Johnson counter is also called a twisted ring counter."
+        },
+        {
+          id: 37,
+          section: "Part D: Ring & Johnson",
+          question: "How does a Johnson counter differ structurally from a basic Ring counter?",
+          options: [
+            "It uses no clock",
+            "The complemented output (Q̄) of the flip-flop is connected to the input of the first flip-flop",
+            "It uses asynchronous reset on every state",
+            "It requires 2ⁿ flip-flops for n states"
+          ],
+          correctIndex: 1,
+          explanation: "Connecting Q̄ instead of Q back to the first flip-flop creates the twisted ring feedback."
+        },
+
+        // --- Part E: IC 7490 / 74LS90 Decade Counter (38–46) ---
+        {
+          id: 38,
+          section: "Part E: IC 7490",
+          question: "What package type and pin count does IC 7490 have?",
+          options: ["8-pin SOIC", "14-pin DIP (Dual Inline Package)", "16-pin DIP", "20-pin PLCC"],
+          correctIndex: 1,
+          explanation: "IC 7490 is a standard 14-pin DIP integrated circuit."
+        },
+        {
+          id: 39,
+          section: "Part E: IC 7490",
+          question: "What internal flip-flop configuration does IC 7490 use?",
+          options: [
+            "Four D flip-flops",
+            "Four SR latches",
+            "Four Master-Slave JK flip-flops internally connected",
+            "Two T flip-flops and two D flip-flops"
+          ],
+          correctIndex: 2,
+          explanation: "The internal schematic consists of four Master-Slave JK flip-flops."
+        },
+        {
+          id: 40,
+          section: "Part E: IC 7490",
+          question: "In the IC 7490 pin configuration table, which pins are CLKA and CLKB?",
+          options: [
+            "Pin 1 (CLKB) and Pin 14 (CLKA)",
+            "Pin 5 (CLKB) and Pin 10 (CLKA)",
+            "Pin 2 (CLKB) and Pin 3 (CLKA)",
+            "Pin 8 (CLKB) and Pin 12 (CLKA)"
+          ],
+          correctIndex: 0,
+          explanation: "Pin 1 is CLKB (Clock Input 2) and Pin 14 is CLKA (Clock Input 1)."
+        },
+        {
+          id: 41,
+          section: "Part E: IC 7490",
+          question: "In the IC 7490 pin configuration table, which pins are Vcc and Gnd?",
+          options: [
+            "Pin 14 (Vcc) and Pin 7 (Gnd)",
+            "Pin 5 (Vcc) and Pin 10 (Gnd)",
+            "Pin 4 (Vcc) and Pin 13 (Gnd)",
+            "Pin 1 (Vcc) and Pin 12 (Gnd)"
+          ],
+          correctIndex: 1,
+          explanation: "Unlike many 74xx ICs, the 7490 uses Pin 5 for Vcc and Pin 10 for Gnd."
+        },
+        {
+          id: 42,
+          section: "Part E: IC 7490",
+          question: "Which pins are NC (Not Connected) in the IC 7490 pin table?",
+          options: ["Pins 2 and 3", "Pins 4 and 13", "Pins 6 and 7", "Pins 8 and 11"],
+          correctIndex: 1,
+          explanation: "Pins 4 and 13 are labeled NC (Not Connected)."
+        },
+        {
+          id: 43,
+          section: "Part E: IC 7490",
+          question: "Which pins correspond to Reset pins (R1, R2, R3, R4) in the IC 7490 pin table?",
+          options: ["Pins 1, 2, 3, 4", "Pins 2, 3, 6, 7", "Pins 8, 9, 11, 12", "Pins 4, 5, 10, 13"],
+          correctIndex: 1,
+          explanation: "Pins 2, 3, 6, and 7 are Reset inputs R1, R2, R3, and R4."
+        },
+        {
+          id: 44,
+          section: "Part E: IC 7490",
+          question: "Which pins correspond to outputs Qa, Qb, Qc, Qd in the IC 7490 pin table?",
+          options: [
+            "Qa=12, Qb=9, Qc=8, Qd=11",
+            "Qa=8, Qb=9, Qc=11, Qd=12",
+            "Qa=1, Qb=2, Qc=3, Qd=4",
+            "Qa=14, Qb=13, Qc=12, Qd=11"
+          ],
+          correctIndex: 0,
+          explanation: "Output mapping is Qa = Pin 12, Qb = Pin 9, Qc = Pin 8, and Qd = Pin 11."
+        },
+        {
+          id: 45,
+          section: "Part E: IC 7490",
+          question: "In the IC 7490 truth table (Qd Qc Qb Qa), what is the output at count 9?",
+          options: ["0111", "1000", "1001", "0000"],
+          correctIndex: 2,
+          explanation: "Decimal 9 in 4-bit BCD/binary is 1001."
+        },
+        {
+          id: 46,
+          section: "Part E: IC 7490",
+          question: "After count 9, what happens in the IC 7490 truth table on the next cycle/count?",
+          options: [
+            "It counts to 1010 (10)",
+            "It resets to 0000 and recommences the counting cycle",
+            "It halts until power-cycled",
+            "It counts backward to 0000"
+          ],
+          correctIndex: 1,
+          explanation: "As a decade (BCD) counter, it resets to 0000 on count 10 and restarts."
+        }
+      ]
+    };
+
+    /* =========================================================================
+       2. HAPTICS HELPER (graceful fallback on unsupported browsers)
+       ========================================================================= */
+    let hapticsEnabled = true;
+
+    function triggerHaptic(pattern) {
+      if (!hapticsEnabled) return;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (_) {
+        // Silently ignore if vibration is blocked by device/browser policy
+      }
+    }
+
+    const HAPTIC = {
+      tap: () => triggerHaptic(15),
+      correct: () => triggerHaptic([20, 40, 20]),
+      wrong: () => triggerHaptic([60, 30, 60]),
+      complete: () => triggerHaptic([30, 30, 30, 30, 80])
+    };
+
+    /* =========================================================================
+       3. APP STATE
+       ========================================================================= */
+    let rawQuizData = structuredClone(DEFAULT_QUIZ_DATA);
+    let activeSection = 'All';
+    let filteredQuestions = [];
+    let currentIndex = 0;
+    let answers = {}; // Map: question.id -> selected option index
+    let score = 0;
+    let streak = 0;
+    let isShuffled = false;
+
+    /* =========================================================================
+       4. DOM REFERENCES
+       ========================================================================= */
+    const elTitle = document.getElementById('quiz-title');
+    const elSubtitle = document.getElementById('quiz-subtitle');
+    const elFilters = document.getElementById('section-filters');
+    const elStatCounter = document.getElementById('stat-counter');
+    const elStatScore = document.getElementById('stat-score');
+    const elStatStreak = document.getElementById('stat-streak');
+    const elProgressBar = document.getElementById('progress-bar');
+
+    const elQuizCard = document.getElementById('quiz-card');
+    const elQuestionSection = document.getElementById('question-section');
+    const elQuestionText = document.getElementById('question-text');
+    const elOptions = document.getElementById('options-container');
+    const elExpBox = document.getElementById('explanation-box');
+    const elExpIcon = document.getElementById('explanation-icon');
+    const elExpTitle = document.getElementById('explanation-title');
+    const elExpText = document.getElementById('explanation-text');
+    const elPrevBtn = document.getElementById('prev-btn');
+    const elNextBtn = document.getElementById('next-btn');
+    const elNextLabel = document.getElementById('next-btn-label');
+
+    const elResultsCard = document.getElementById('results-card');
+    const elResBadge = document.getElementById('results-badge');
+    const elResAccuracy = document.getElementById('res-accuracy');
+    const elResCorrect = document.getElementById('res-correct');
+    const elResMissed = document.getElementById('res-missed');
+    const elMissedWrapper = document.getElementById('missed-list-wrapper');
+    const elMissedList = document.getElementById('missed-list');
+    const elRetakeBtn = document.getElementById('retake-btn');
+    const elReviewMissedBtn = document.getElementById('review-missed-btn');
+
+    const elHapticsToggle = document.getElementById('haptics-toggle');
+    const elHapticsLabel = document.getElementById('haptics-label');
+    const elShuffleToggle = document.getElementById('shuffle-toggle');
+    const elShuffleLabel = document.getElementById('shuffle-label');
+    const elThemeToggle = document.getElementById('theme-toggle');
+
+    const elJsonModal = document.getElementById('json-modal');
+    const elOpenJsonBtn = document.getElementById('open-json-btn');
+    const elCloseJsonBtn = document.getElementById('close-json-btn');
+    const elCancelJsonBtn = document.getElementById('cancel-json-btn');
+    const elLoadJsonBtn = document.getElementById('load-json-btn');
+    const elJsonTextarea = document.getElementById('json-textarea');
+    const elJsonError = document.getElementById('json-error');
+    const elJsonFileInput = document.getElementById('json-file-input');
+    const elDownloadJsonBtn = document.getElementById('download-json-btn');
+    const elCopyJsonBtn = document.getElementById('copy-json-btn');
+    const elResetDefaultBtn = document.getElementById('reset-default-btn');
+    const elToastContainer = document.getElementById('toast-container');
+
+    /* =========================================================================
+       5. UTILITIES
+       ========================================================================= */
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl px-4 py-2.5 text-xs font-semibold shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      elToastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function validateQuizJSON(data) {
+      if (!data || typeof data !== 'object') {
+        throw new Error('Root JSON must be an object.');
+      }
+      if (!Array.isArray(data.questions) || data.questions.length === 0) {
+        throw new Error('JSON must contain a non-empty "questions" array.');
+      }
+      data.questions.forEach((q, idx) => {
+        if (!q || typeof q.question !== 'string' || !q.question.trim()) {
+          throw new Error(`Question #${idx + 1} is missing a valid "question" string.`);
+        }
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          throw new Error(`Question #${idx + 1} must have an "options" array (typically 4 items).`);
+        }
+        if (typeof q.correctIndex !== 'number' || q.correctIndex < 0 || q.correctIndex >= q.options.length) {
+          throw new Error(`Question #${idx + 1} has an invalid "correctIndex".`);
+        }
+      });
+      return {
+        title: data.title || 'Custom MCQ Quiz',
+        subtitle: data.subtitle || `${data.questions.length} MCQs loaded`,
+        questions: data.questions.map((q, idx) => ({
+          id: q.id !== undefined ? q.id : idx + 1,
+          section: q.section || 'General',
+          question: q.question,
+          options: q.options.map(String),
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || ''
+        }))
+      };
+    }
+
+    /* =========================================================================
+       6. QUIZ RENDERING & LOGIC
+       ========================================================================= */
+    function initQuiz(resetFilter = false) {
+      elTitle.textContent = rawQuizData.title || 'MCQ Quiz';
+      elSubtitle.textContent = rawQuizData.subtitle || `${rawQuizData.questions.length} Questions`;
+
+      const sections = ['All', ...new Set(rawQuizData.questions.map(q => q.section || 'General'))];
+      if (resetFilter || !sections.includes(activeSection)) {
+        activeSection = 'All';
+      }
+
+      renderSectionFilters(sections);
+      applyFilter();
+    }
+
+    function renderSectionFilters(sections) {
+      elFilters.innerHTML = '';
+      sections.forEach(sec => {
+        const count = sec === 'All'
+          ? rawQuizData.questions.length
+          : rawQuizData.questions.filter(q => (q.section || 'General') === sec).length;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = sec === activeSection;
+        btn.className = isActive
+          ? 'shrink-0 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition'
+          : 'shrink-0 rounded-full border border-slate-300/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:bg-slate-800 transition';
+        btn.textContent = `${sec} (${count})`;
+        btn.addEventListener('click', () => {
+          HAPTIC.tap();
+          activeSection = sec;
+          renderSectionFilters(sections);
+          applyFilter();
+        });
+        elFilters.appendChild(btn);
+      });
+    }
+
+    function applyFilter(customSubset = null) {
+      if (customSubset) {
+        filteredQuestions = customSubset;
+      } else {
+        const base = activeSection === 'All'
+          ? [...rawQuizData.questions]
+          : rawQuizData.questions.filter(q => (q.section || 'General') === activeSection);
+        filteredQuestions = isShuffled ? shuffleArray(base) : base;
+      }
+
+      currentIndex = 0;
+      answers = {};
+      score = 0;
+      streak = 0;
+
+      elResultsCard.classList.add('hidden');
+      elQuizCard.classList.remove('hidden');
+      updateStats();
+      renderQuestion();
+    }
+
+    function updateStats() {
+      const total = filteredQuestions.length || 1;
+      elStatCounter.textContent = `${Math.min(currentIndex + 1, total)} / ${total}`;
+      elStatScore.textContent = String(score);
+      elStatStreak.textContent = String(streak);
+
+      const answeredCount = Object.keys(answers).length;
+      const pct = Math.round((answeredCount / total) * 100);
+      elProgressBar.style.width = `${pct}%`;
+    }
+
+    function renderQuestion() {
+      const q = filteredQuestions[currentIndex];
+      if (!q) return;
+
+      // Re-trigger subtle animation
+      elQuizCard.classList.remove('animate-fade-slide');
+      void elQuizCard.offsetWidth;
+      elQuizCard.classList.add('animate-fade-slide');
+
+      elQuestionSection.textContent = q.section || 'General';
+      elQuestionText.textContent = `${currentIndex + 1}. ${q.question}`;
+      elOptions.innerHTML = '';
+
+      const selectedIdx = answers[q.id];
+      const hasAnswered = selectedIdx !== undefined;
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = hasAnswered;
+
+        let classes = 'option-btn flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left text-sm font-medium sm:text-base ';
+        let badgeClasses = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition ';
+
+        if (!hasAnswered) {
+          classes += 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/60 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:border-indigo-500 dark:hover:bg-indigo-500/10 cursor-pointer';
+          badgeClasses += 'bg-white text-slate-600 shadow-sm dark:bg-slate-900 dark:text-slate-300';
+        } else if (idx === q.correctIndex) {
+          classes += 'border-emerald-500 bg-emerald-500/15 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-100';
+          badgeClasses += 'bg-emerald-500 text-white';
+        } else if (idx === selectedIdx && selectedIdx !== q.correctIndex) {
+          classes += 'border-rose-500 bg-rose-500/15 text-rose-900 dark:border-rose-500 dark:bg-rose-500/20 dark:text-rose-100';
+          badgeClasses += 'bg-rose-500 text-white';
+        } else {
+          classes += 'border-slate-200/70 bg-slate-50/40 text-slate-500 opacity-65 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-500';
+          badgeClasses += 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-500';
+        }
+
+        btn.className = classes;
+        btn.innerHTML = `
+          <span class="${badgeClasses}">${letters[idx] || idx + 1}</span>
+          <span class="flex-1 leading-snug">${escapeHTML(optText)}</span>
+        `;
+
+        if (!hasAnswered) {
+          btn.addEventListener('click', () => handleAnswer(idx));
+        }
+
+        elOptions.appendChild(btn);
+      });
+
+      // Explanation box
+      if (hasAnswered) {
+        const isCorrect = selectedIdx === q.correctIndex;
+        elExpBox.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-500/10', 'border-rose-500/40', 'bg-rose-500/10');
+        if (isCorrect) {
+          elExpBox.classList.add('border-emerald-500/40', 'bg-emerald-500/10');
+          elExpIcon.textContent = '✓';
+          elExpIcon.className = 'text-emerald-600 dark:text-emerald-400';
+          elExpTitle.textContent = 'Correct!';
+          elExpTitle.className = 'text-emerald-700 dark:text-emerald-300';
+        } else {
+          elExpBox.classList.add('border-rose-500/40', 'bg-rose-500/10');
+          elExpIcon.textContent = '✕';
+          elExpIcon.className = 'text-rose-600 dark:text-rose-400';
+          elExpTitle.textContent = `Incorrect — Correct answer: ${letters[q.correctIndex]}`;
+          elExpTitle.className = 'text-rose-700 dark:text-rose-300';
+        }
+        elExpText.textContent = q.explanation || 'No explanation provided.';
+      } else {
+        elExpBox.classList.add('hidden');
+      }
+
+      // Navigation button states
+      elPrevBtn.disabled = currentIndex === 0;
+      const isLast = currentIndex === filteredQuestions.length - 1;
+      elNextLabel.textContent = isLast ? 'Finish Quiz' : 'Next';
+      updateStats();
+    }
+
+    function handleAnswer(optionIdx) {
+      const q = filteredQuestions[currentIndex];
+      if (!q || answers[q.id] !== undefined) return;
+
+      answers[q.id] = optionIdx;
+      const isCorrect = optionIdx === q.correctIndex;
+
+      if (isCorrect) {
+        score++;
+        streak++;
+        HAPTIC.correct();
+      } else {
+        streak = 0;
+        HAPTIC.wrong();
+      }
+
+      renderQuestion();
+    }
+
+    function showResults() {
+      HAPTIC.complete();
+      elQuizCard.classList.add('hidden');
+      elResultsCard.classList.remove('hidden');
+
+      const total = filteredQuestions.length;
+      const missedQuestions = filteredQuestions.filter(q => answers[q.id] !== q.correctIndex);
+      const correctCount = total - missedQuestions.length;
+      const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      elResAccuracy.textContent = `${accuracy}%`;
+      elResCorrect.textContent = String(correctCount);
+      elResMissed.textContent = String(missedQuestions.length);
+
+      if (accuracy >= 90) elResBadge.textContent = '🏆';
+      else if (accuracy >= 70) elResBadge.textContent = '🎉';
+      else if (accuracy >= 50) elResBadge.textContent = '👍';
+      else elResBadge.textContent = '📚';
+
+      elReviewMissedBtn.classList.toggle('hidden', missedQuestions.length === 0);
+
+      // Render missed list breakdown
+      if (missedQuestions.length > 0) {
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        elMissedList.innerHTML = '';
+        missedQuestions.forEach(q => {
+          const userIdx = answers[q.id];
+          const userText = userIdx !== undefined ? `${letters[userIdx]}: ${q.options[userIdx]}` : 'Unanswered';
+          const rightText = `${letters[q.correctIndex]}: ${q.options[q.correctIndex]}`;
+
+          const item = document.createElement('div');
+          item.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-left text-sm dark:border-slate-800 dark:bg-slate-800/50';
+          item.innerHTML = `
+            <div class="mb-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${escapeHTML(q.section)}</div>
+            <div class="mb-2 font-semibold text-slate-900 dark:text-slate-100">${escapeHTML(q.question)}</div>
+            <div class="text-xs text-rose-600 dark:text-rose-400">Your answer: ${escapeHTML(userText)}</div>
+            <div class="mt-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">Correct: ${escapeHTML(rightText)}</div>
+            ${q.explanation ? `<div class="mt-1.5 text-xs text-slate-600 dark:text-slate-400">${escapeHTML(q.explanation)}</div>` : ''}
+          `;
+          elMissedList.appendChild(item);
+        });
+        elMissedWrapper.classList.remove('hidden');
+      } else {
+        elMissedWrapper.classList.add('hidden');
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       7. EVENT LISTENERS
+       ========================================================================= */
+    elPrevBtn.addEventListener('click', () => {
+      if (currentIndex > 0) {
+        HAPTIC.tap();
+        currentIndex--;
+        renderQuestion();
+      }
+    });
+
+    elNextBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      if (currentIndex < filteredQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    elRetakeBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      applyFilter();
+    });
+
+    elReviewMissedBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      const missed = filteredQuestions.filter(q => answers[q.id] !== q.correctIndex);
+      if (missed.length > 0) {
+        applyFilter(missed);
+      }
+    });
+
+    elHapticsToggle.addEventListener('click', () => {
+      hapticsEnabled = !hapticsEnabled;
+      elHapticsLabel.textContent = hapticsEnabled ? 'Haptics: On' : 'Haptics: Off';
+      if (hapticsEnabled) HAPTIC.tap();
+      showToast(hapticsEnabled ? 'Haptics enabled' : 'Haptics muted', 'info');
+    });
+
+    elShuffleToggle.addEventListener('click', () => {
+      HAPTIC.tap();
+      isShuffled = !isShuffled;
+      elShuffleLabel.textContent = isShuffled ? 'Shuffled' : 'Shuffle';
+      elShuffleToggle.classList.toggle('border-violet-500', isShuffled);
+      elShuffleToggle.classList.toggle('bg-violet-500/10', isShuffled);
+      applyFilter();
+      showToast(isShuffled ? 'Questions shuffled!' : 'Restored original order', 'info');
+    });
+
+    elThemeToggle.addEventListener('click', () => {
+      HAPTIC.tap();
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Keyboard shortcuts (1-4 / A-D to answer, Enter/ArrowRight for next, ArrowLeft for prev)
+    window.addEventListener('keydown', (e) => {
+      if (!elJsonModal.classList.contains('hidden')) return;
+      if (elQuizCard.classList.contains('hidden')) return;
+
+      const key = e.key.toLowerCase();
+      const q = filteredQuestions[currentIndex];
+      if (!q) return;
+
+      if (['1', '2', '3', '4'].includes(key)) {
+        const idx = Number(key) - 1;
+        if (idx < q.options.length) handleAnswer(idx);
+      } else if (['a', 'b', 'c', 'd'].includes(key)) {
+        const idx = key.charCodeAt(0) - 97;
+        if (idx < q.options.length) handleAnswer(idx);
+      } else if (key === 'enter' || key === 'arrowright') {
+        e.preventDefault();
+        elNextBtn.click();
+      } else if (key === 'arrowleft') {
+        e.preventDefault();
+        elPrevBtn.click();
+      }
+    });
+
+    /* --- JSON Modal Handlers --- */
+    function openJsonModal() {
+      HAPTIC.tap();
+      elJsonError.classList.add('hidden');
+      elJsonTextarea.value = JSON.stringify(rawQuizData, null, 2);
+      elJsonModal.classList.remove('hidden');
+      elJsonModal.classList.add('flex');
+    }
+
+    function closeJsonModal() {
+      HAPTIC.tap();
+      elJsonModal.classList.add('hidden');
+      elJsonModal.classList.remove('flex');
+    }
+
+    elOpenJsonBtn.addEventListener('click', openJsonModal);
+    elCloseJsonBtn.addEventListener('click', closeJsonModal);
+    elCancelJsonBtn.addEventListener('click', closeJsonModal);
+    elJsonModal.addEventListener('click', (e) => {
+      if (e.target === elJsonModal) closeJsonModal();
+    });
+
+    elLoadJsonBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      try {
+        const parsed = JSON.parse(elJsonTextarea.value);
+        rawQuizData = validateQuizJSON(parsed);
+        initQuiz(true);
+        closeJsonModal();
+        showToast(`Loaded ${rawQuizData.questions.length} MCQs!`, 'success');
+      } catch (err) {
+        elJsonError.textContent = `Invalid JSON: ${err.message}`;
+        elJsonError.classList.remove('hidden');
+        HAPTIC.wrong();
+      }
+    });
+
+    elJsonFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        elJsonTextarea.value = String(ev.target?.result || '');
+        elJsonError.classList.add('hidden');
+        showToast('File loaded — click "Load Quiz" to apply.', 'info');
+      };
+      reader.onerror = () => {
+        showToast('Failed to read file.', 'error');
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    elDownloadJsonBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      const blob = new Blob([JSON.stringify(rawQuizData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quiz-data.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded quiz-data.json', 'success');
+    });
+
+    elCopyJsonBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      elJsonTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON copied to clipboard!', 'success');
+      } catch (_) {
+        showToast('Unable to copy automatically.', 'error');
+      }
+    });
+
+    elResetDefaultBtn.addEventListener('click', () => {
+      HAPTIC.tap();
+      rawQuizData = structuredClone(DEFAULT_QUIZ_DATA);
+      elJsonTextarea.value = JSON.stringify(rawQuizData, null, 2);
+      elJsonError.classList.add('hidden');
+      initQuiz(true);
+      showToast('Restored default 46 DLD MCQs!', 'info');
+    });
+
+    /* =========================================================================
+       8. BOOTSTRAP
+       ========================================================================= */
+    initQuiz(true);
+  </script>
+</body>
+</html>
